@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>婚活フェルミ電卓</title>
+<meta property="og:title" content="婚活フェルミ電卓">
+<meta property="og:description" content="あなたの希望条件を満たす人、日本に何人いる？">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: Georgia, 'Times New Roman', serif;
+  background: #ffffff; color: #111111;
+  min-height: 100dvh; display: flex; justify-content: center;
+}
+.container { width: 100%; max-width: 400px; padding: 40px 20px 60px; }
+h1 { font-size: 1.3rem; font-weight: normal; letter-spacing: 0.03em; margin-bottom: 12px; }
+.subcopy { font-size: 0.85rem; line-height: 1.7; margin-bottom: 36px; }
+.label { font-size: 0.75rem; letter-spacing: 0.1em; margin-bottom: 10px; }
+.input-group { margin-bottom: 22px; }
+
+/* 性別ボタン */
+.gender-row { display: flex; gap: 0; }
+.gender-btn {
+  font-family: Georgia, 'Times New Roman', serif; font-size: 0.9rem;
+  flex: 1; padding: 12px 0;
+  background: #fff; color: #111; border: 1.5px solid #111; border-right: none;
+  border-radius: 0; cursor: pointer; text-align: center;
+}
+.gender-btn:last-child { border-right: 1.5px solid #111; }
+.gender-btn:hover { background: #fff; }
+.gender-btn.selected { background: #111; color: #fff; }
+
+/* セレクト */
+.select-wrap {
+  position: relative;
+  border-bottom: 1.5px solid #111;
+}
+select {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.05rem;
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  outline: none;
+  padding: 10px 0;
+  background: transparent;
+  color: #111;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+.select-wrap::after {
+  content: '▾';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.go-btn {
+  font-family: Georgia, 'Times New Roman', serif; font-size: 0.95rem;
+  padding: 14px 32px; background: #fff; color: #111;
+  border: 1.5px solid #111; border-radius: 0; cursor: pointer;
+  display: block; width: 100%; margin-top: 20px;
+}
+.go-btn:hover { background: #fff; }
+.error-msg { font-size: 0.8rem; text-align: center; margin-top: 10px; min-height: 1.2em; }
+
+/* 結果画面 */
+.hero { margin-bottom: 28px; }
+.hero-label { font-size: 0.75rem; letter-spacing: 0.1em; margin-bottom: 8px; }
+.hero-number {
+  font-size: 3.2rem; font-weight: normal; letter-spacing: -0.02em;
+  margin-bottom: 8px; word-break: keep-all;
+}
+.hero-unit { font-size: 1.1rem; margin-left: 4px; }
+.hero-sub { font-size: 0.85rem; line-height: 1.7; }
+
+.result-divider { border: none; border-top: 1px solid #111; margin: 28px 0; }
+
+.conditions-title { font-size: 0.75rem; letter-spacing: 0.1em; margin-bottom: 12px; }
+.condition-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #111;
+  font-size: 0.85rem;
+}
+.condition-val { margin-left: 16px; text-align: right; }
+
+.advice-section { margin-top: 28px; }
+.advice-label { font-size: 0.75rem; letter-spacing: 0.1em; margin-bottom: 8px; }
+.advice-main {
+  font-size: 1.1rem;
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+.advice-detail { font-size: 0.85rem; line-height: 1.7; }
+
+.share-btn {
+  font-family: Georgia, 'Times New Roman', serif; font-size: 0.95rem;
+  padding: 14px 32px; background: #111; color: #fff;
+  border: 1.5px solid #111; border-radius: 0; cursor: pointer;
+  display: block; width: 100%; text-decoration: none; text-align: center; margin-top: 32px;
+}
+.share-btn:hover { background: #111; }
+.retry-btn {
+  font-family: Georgia, 'Times New Roman', serif; font-size: 0.9rem;
+  padding: 12px 32px; background: #fff; color: #111;
+  border: 1.5px solid #111; border-radius: 0; cursor: pointer;
+  display: block; width: 100%; margin-top: 10px;
+}
+.retry-btn:hover { background: #fff; }
+.credit { font-size: 0.7rem; text-align: center; margin-top: 32px; opacity: 0.5; }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div id="inputScreen">
+    <h1>婚活フェルミ電卓</h1>
+    <p class="subcopy">
+      あなたの希望条件を満たす人、<br>
+      日本に本当に何人いるか<br>
+      計算してみませんか。
+    </p>
+
+    <div class="input-group">
+      <div class="label">GENDER（相手の性別）</div>
+      <div class="gender-row" id="genderRow">
+        <button class="gender-btn" data-val="male">男性</button>
+        <button class="gender-btn" data-val="female">女性</button>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="label">AGE（年齢範囲）</div>
+      <div class="select-wrap">
+        <select id="ageSel">
+          <option value="20-29">20〜29歳</option>
+          <option value="25-34" selected>25〜34歳</option>
+          <option value="30-39">30〜39歳</option>
+          <option value="25-39">25〜39歳</option>
+          <option value="30-44">30〜44歳</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="label">ANNUAL INCOME（年収下限）</div>
+      <div class="select-wrap">
+        <select id="incomeSel">
+          <option value="0">こだわらない</option>
+          <option value="300">300万円以上</option>
+          <option value="400">400万円以上</option>
+          <option value="500" selected>500万円以上</option>
+          <option value="600">600万円以上</option>
+          <option value="700">700万円以上</option>
+          <option value="800">800万円以上</option>
+          <option value="1000">1000万円以上</option>
+          <option value="1500">1500万円以上</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="label">HEIGHT（身長下限）</div>
+      <div class="select-wrap">
+        <select id="heightSel">
+          <option value="0">こだわらない</option>
+          <option value="155">155cm以上</option>
+          <option value="160">160cm以上</option>
+          <option value="165">165cm以上</option>
+          <option value="170" selected>170cm以上</option>
+          <option value="175">175cm以上</option>
+          <option value="180">180cm以上</option>
+          <option value="185">185cm以上</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="label">EDUCATION（学歴）</div>
+      <div class="select-wrap">
+        <select id="eduSel">
+          <option value="any">こだわらない</option>
+          <option value="college">大卒以上</option>
+          <option value="march" selected>MARCH・関関同立以上</option>
+          <option value="top">早慶・旧帝大以上</option>
+          <option value="elite">東大・京大・医学部</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="label">AREA（居住エリア）</div>
+      <div class="select-wrap">
+        <select id="areaSel">
+          <option value="all">全国どこでも</option>
+          <option value="big3" selected>三大都市圏</option>
+          <option value="metro">首都圏のみ</option>
+          <option value="tokyo">東京23区のみ</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="label">MORE（その他）</div>
+      <div class="select-wrap">
+        <select id="smokeSel">
+          <option value="ok">喫煙はこだわらない</option>
+          <option value="no" selected>非喫煙者のみ</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="go-btn" onclick="showResult()">計算する</button>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <div id="resultScreen" class="hidden">
+    <div class="hero">
+      <div class="hero-label">CANDIDATES IN JAPAN</div>
+      <div class="hero-number" id="count"><span id="countNum"></span><span class="hero-unit" id="countUnit">人</span></div>
+      <div class="hero-sub" id="heroSub"></div>
+    </div>
+
+    <hr class="result-divider">
+    <div class="conditions-title">YOUR CONDITIONS</div>
+    <div id="condList"></div>
+
+    <div class="advice-section">
+      <hr class="result-divider">
+      <div class="advice-label">削るならどこだ</div>
+      <div class="advice-main" id="adviceMain"></div>
+      <div class="advice-detail" id="adviceDetail"></div>
+    </div>
+
+    <a class="share-btn" id="shareBtn" target="_blank" rel="noopener">X でシェア</a>
+    <button class="retry-btn" onclick="location.reload()">条件を変えて計算</button>
+    <div class="credit">@claude_sodateya</div>
+  </div>
+
+</div>
+
+<script>
+// 日本の統計データに基づく該当率テーブル
+// 各性別・条件ごとの存在率（独身前提）
+
+// 性別・年齢別の独身人口推定（単位: 万人）
+var agePop = {
+  male: {
+    '20-29': 620,
+    '25-34': 720,
+    '30-39': 680,
+    '25-39': 1100,
+    '30-44': 1000
+  },
+  female: {
+    '20-29': 590,
+    '25-34': 680,
+    '30-39': 620,
+    '25-39': 1020,
+    '30-44': 900
+  }
+};
+// 独身率（年齢層の大まかな平均）
+var singleRate = {
+  male:   { '20-29': 0.85, '25-34': 0.55, '30-39': 0.40, '25-39': 0.50, '30-44': 0.35 },
+  female: { '20-29': 0.75, '25-34': 0.40, '30-39': 0.27, '25-39': 0.35, '30-44': 0.24 }
+};
+
+// 年収下限→該当率（男性の正規独身）
+var incomeRate = {
+  male: {
+    0: 1.00,
+    300: 0.72,
+    400: 0.52,
+    500: 0.32,
+    600: 0.18,
+    700: 0.10,
+    800: 0.055,
+    1000: 0.022,
+    1500: 0.006
+  },
+  female: {
+    0: 1.00,
+    300: 0.55,
+    400: 0.32,
+    500: 0.17,
+    600: 0.08,
+    700: 0.04,
+    800: 0.018,
+    1000: 0.006,
+    1500: 0.0015
+  }
+};
+
+// 身長下限→該当率
+var heightRate = {
+  male: {
+    0: 1.00,
+    155: 0.99,
+    160: 0.95,
+    165: 0.83,
+    170: 0.55,
+    175: 0.25,
+    180: 0.07,
+    185: 0.012
+  },
+  female: {
+    0: 1.00,
+    155: 0.72,
+    160: 0.42,
+    165: 0.15,
+    170: 0.03,
+    175: 0.005,
+    180: 0.0005,
+    185: 0.00003
+  }
+};
+
+// 学歴
+var eduRate = {
+  any:     1.00,
+  college: 0.55,
+  march:   0.18,
+  top:     0.05,
+  elite:   0.013
+};
+
+// エリア
+var areaRate = {
+  all:   1.00,
+  big3:  0.53,
+  metro: 0.30,
+  tokyo: 0.076
+};
+
+// 喫煙
+var smokeRate = {
+  ok: 1.00,
+  no: 0.72
+};
+
+var selectedGender = null;
+document.querySelectorAll('.gender-btn').forEach(function(btn) {
+  btn.onclick = function() {
+    selectedGender = btn.getAttribute('data-val');
+    document.querySelectorAll('.gender-btn').forEach(function(b) { b.classList.remove('selected'); });
+    btn.classList.add('selected');
+  };
+});
+
+// 人数フォーマット
+function fmtCount(n) {
+  if (n >= 10000) {
+    return (n / 10000).toFixed(1) + '万';
+  }
+  if (n >= 1000) {
+    return (n / 1000).toFixed(1) + '千';
+  }
+  return Math.max(0, Math.round(n)).toLocaleString();
+}
+function fmtUnit(n) {
+  if (n >= 10000) return '万人';
+  if (n >= 1000) return '千人';
+  return '人';
+}
+
+// 条件ラベル
+function incomeLabel(v) {
+  if (v === 0) return 'こだわらない';
+  return v + '万円以上';
+}
+function heightLabel(v) {
+  if (v === 0) return 'こだわらない';
+  return v + 'cm以上';
+}
+function eduLabel(v) {
+  return {
+    any: 'こだわらない',
+    college: '大卒以上',
+    march: 'MARCH・関関同立以上',
+    top: '早慶・旧帝大以上',
+    elite: '東大・京大・医学部'
+  }[v];
+}
+function areaLabel(v) {
+  return {
+    all: '全国どこでも',
+    big3: '三大都市圏',
+    metro: '首都圏のみ',
+    tokyo: '東京23区のみ'
+  }[v];
+}
+function smokeLabel(v) {
+  return v === 'no' ? '非喫煙者のみ' : 'こだわらない';
+}
+
+function calcCount(params) {
+  var g = params.gender;
+  var base = agePop[g][params.age] * 10000 * singleRate[g][params.age];
+  var rate = 1.0;
+  rate *= incomeRate[g][params.income];
+  rate *= heightRate[g][params.height];
+  rate *= eduRate[params.edu];
+  rate *= areaRate[params.area];
+  rate *= smokeRate[params.smoke];
+  return base * rate;
+}
+
+// どの条件を1段階緩めると倍率が最大か
+function findBestRelax(params) {
+  var current = calcCount(params);
+  var candidates = [];
+
+  // 年収を1段階下げる
+  var incomes = [0, 300, 400, 500, 600, 700, 800, 1000, 1500];
+  var iIdx = incomes.indexOf(params.income);
+  if (iIdx > 0) {
+    var p2 = Object.assign({}, params, { income: incomes[iIdx - 1] });
+    var incomeLabel2 = incomes[iIdx - 1] === 0 ? 'こだわらない' : incomes[iIdx - 1] + '万円以上';
+    candidates.push({ key: 'income', label: '年収条件を「' + incomeLabel2 + '」に下げる', count: calcCount(p2) });
+  }
+
+  // 身長を1段階下げる
+  var heights = [0, 155, 160, 165, 170, 175, 180, 185];
+  var hIdx = heights.indexOf(params.height);
+  if (hIdx > 0) {
+    var p3 = Object.assign({}, params, { height: heights[hIdx - 1] });
+    var heightLabel2 = heights[hIdx - 1] === 0 ? 'こだわらない' : heights[hIdx - 1] + 'cm以上';
+    candidates.push({ key: 'height', label: '身長条件を「' + heightLabel2 + '」に下げる', count: calcCount(p3) });
+  }
+
+  // 学歴を1段階下げる
+  var edus = ['any', 'college', 'march', 'top', 'elite'];
+  var eIdx = edus.indexOf(params.edu);
+  if (eIdx > 0) {
+    var p4 = Object.assign({}, params, { edu: edus[eIdx - 1] });
+    candidates.push({ key: 'edu', label: '学歴条件を「' + eduLabel(edus[eIdx - 1]) + '」に下げる', count: calcCount(p4) });
+  }
+
+  // エリアを広げる
+  var areas = ['all', 'big3', 'metro', 'tokyo'];
+  var aIdx = areas.indexOf(params.area);
+  if (aIdx > 0) {
+    var p5 = Object.assign({}, params, { area: areas[aIdx - 1] });
+    candidates.push({ key: 'area', label: 'エリアを「' + areaLabel(areas[aIdx - 1]) + '」に広げる', count: calcCount(p5) });
+  }
+
+  // 喫煙
+  if (params.smoke === 'no') {
+    var p6 = Object.assign({}, params, { smoke: 'ok' });
+    candidates.push({ key: 'smoke', label: '喫煙条件をなくす', count: calcCount(p6) });
+  }
+
+  if (candidates.length === 0) return null;
+
+  // 最大倍率
+  candidates.forEach(function(c) {
+    c.ratio = current > 0 ? c.count / current : c.count;
+  });
+  candidates.sort(function(a, b) { return b.ratio - a.ratio; });
+  return candidates[0];
+}
+
+function showResult() {
+  var errorEl = document.getElementById('errorMsg');
+  errorEl.textContent = '';
+
+  if (!selectedGender) {
+    errorEl.textContent = '相手の性別を選んでください';
+    return;
+  }
+
+  var params = {
+    gender: selectedGender,
+    age: document.getElementById('ageSel').value,
+    income: parseInt(document.getElementById('incomeSel').value, 10),
+    height: parseInt(document.getElementById('heightSel').value, 10),
+    edu: document.getElementById('eduSel').value,
+    area: document.getElementById('areaSel').value,
+    smoke: document.getElementById('smokeSel').value
+  };
+
+  var count = calcCount(params);
+  var countRounded = Math.round(count);
+
+  // 結果画面表示
+  document.getElementById('inputScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+
+  document.getElementById('countNum').textContent = fmtCount(countRounded);
+  document.getElementById('countUnit').textContent = fmtUnit(countRounded);
+
+  // サブテキスト
+  var subText;
+  if (countRounded === 0) {
+    subText = '計算上、該当者は存在しません。伝説級の理想です。';
+  } else if (countRounded < 10) {
+    subText = '日本全土を歩き回っても、確率的にすれ違うのは一生に1人。';
+  } else if (countRounded < 100) {
+    subText = '東京ドームに集まっても満員にならない希少人材。';
+  } else if (countRounded < 1000) {
+    subText = '日本の人口1億2千万人中、ほんのひと握り。';
+  } else if (countRounded < 10000) {
+    subText = '街でたまにすれ違うかもしれない、ぐらい。';
+  } else if (countRounded < 100000) {
+    subText = '現実的な範囲です。出会う可能性は十分あります。';
+  } else {
+    subText = 'たくさんいます。焦らず探せます。';
+  }
+  document.getElementById('heroSub').textContent = subText;
+
+  // 条件リスト
+  var condEl = document.getElementById('condList');
+  condEl.innerHTML = '';
+  var conds = [
+    { label: '年齢', val: params.age + '歳' },
+    { label: '年収', val: incomeLabel(params.income) },
+    { label: '身長', val: heightLabel(params.height) },
+    { label: '学歴', val: eduLabel(params.edu) },
+    { label: 'エリア', val: areaLabel(params.area) },
+    { label: '喫煙', val: smokeLabel(params.smoke) }
+  ];
+  conds.forEach(function(c) {
+    var div = document.createElement('div');
+    div.className = 'condition-item';
+    div.innerHTML = '<span>' + c.label + '</span><span class="condition-val">' + c.val + '</span>';
+    condEl.appendChild(div);
+  });
+
+  // 削るなら提案
+  var best = findBestRelax(params);
+  if (best) {
+    var ratio = best.ratio;
+    var ratioText;
+    if (ratio >= 100) ratioText = Math.round(ratio) + '倍';
+    else if (ratio >= 10) ratioText = ratio.toFixed(0) + '倍';
+    else ratioText = ratio.toFixed(1) + '倍';
+    document.getElementById('adviceMain').textContent = best.label;
+    document.getElementById('adviceDetail').textContent =
+      'それだけで候補が' + ratioText + 'に増えます（' + fmtCount(Math.round(best.count)) + fmtUnit(Math.round(best.count)) + '）。';
+  } else {
+    document.getElementById('adviceMain').textContent = 'もう削れる条件がありません';
+    document.getElementById('adviceDetail').textContent = 'こだわりを全てゼロにするか、出会いを増やす別の方法を探しましょう。';
+  }
+
+  // シェアテキスト（自己開示ファースト + quote誘導）
+  var genderJP = selectedGender === 'male' ? '男性' : '女性';
+  var shareText = '【婚活フェルミ電卓】\n\n'
+    + '私の希望条件を満たす' + genderJP + '、\n'
+    + '日本に約' + fmtCount(countRounded) + fmtUnit(countRounded) + 'しかいませんでした。\n\n'
+    + subText + '\n\n'
+    + '削るなら：' + (best ? best.label : 'もう削れない') + '\n\n'
+    + 'あなたは日本に何人？結果をquoteで教えてください↓\n'
+    + 'https://sodateya-claude.github.io/konkatsu-fermi/\n'
+    + '@claude_sodateya';
+  document.getElementById('shareBtn').href =
+    'https://x.com/intent/tweet?text=' + encodeURIComponent(shareText);
+}
+</script>
+</body>
+</html>
